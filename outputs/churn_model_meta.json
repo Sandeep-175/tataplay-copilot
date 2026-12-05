@@ -1,0 +1,22 @@
+{
+  "selected_model": "random_forest",
+  "threshold": 0.3,
+  "features": [
+    "tenure_months",
+    "age",
+    "add_on_count",
+    "monthly_recharge_inr",
+    "hours_watched_per_week",
+    "hd_hours_per_week",
+    "sports_hours_per_week",
+    "channels_watched",
+    "support_calls_90d",
+    "n_success_6m",
+    "n_failed_6m",
+    "recency_days",
+    "city",
+    "plan_id",
+    "payment_mode",
+    "auto_renew"
+  ]
+}

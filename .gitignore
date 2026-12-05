@@ -1,0 +1,15 @@
+# secrets
+.env
+# virtual environment
+.venv/
+venv/
+# Python caches
+__pycache__/
+*.pyc
+# notebooks / editors / OS
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+# local Chroma persistence (we use an in-memory client)
+chroma/

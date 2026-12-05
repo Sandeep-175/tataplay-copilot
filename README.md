@@ -13,7 +13,7 @@ One repository, four connected Parts, built on synthetic data (all values in INR
 
 Every Part reads what the previous Part wrote. `features.py` holds the shared paths, feature lists and the `build_features` function used both to train the churn model (Part B) and to re-score a subscriber in the Copilot (Part D). `generate_data.py` and `mock_llm.py` are the supplied files, committed unmodified. Every language-model call goes through the offline `mock_llm.py`; no key, account or paid service is needed.
 
-**Versions used:** Python 3.11, pandas 3.1.1, numpy 2.4.6, scikit-learn 1.9.1, joblib 1.6.0, pydantic 2.14.4, langchain-core 1.8.4, chromadb 1.5.9, sentence-transformers 6.3.0 (see `requirements.txt`). Embedding function: `SentenceTransformerEmbeddingFunction("all-MiniLM-L6-v2")` (set `EMBEDDING=onnx` to use Chroma's `ONNXMiniLM_L6_V2` instead; it gives the same numbers to within 0.001).
+**Versions used:** Python 3.11, pandas 3.1.1, numpy 2.4.6, scikit-learn 1.9.1, joblib 1.6.0, pydantic 2.14.4, langchain-core 1.8.4, chromadb 1.5.9, sentence-transformers 6.3.0 (full lock in `requirements.txt`; torch 2.15.0 on an Apple Silicon Mac). The printed output of every script from this run is kept in `logs/`. Embedding function: `SentenceTransformerEmbeddingFunction("all-MiniLM-L6-v2")` (set `EMBEDDING=onnx` to use Chroma's `ONNXMiniLM_L6_V2` instead; it gives the same numbers to within 0.001).
 
 **Optional live mode.** `call_llm` uses the mock by default. Setting the environment variable `LLM_MODE=live` makes the same function send the same payload with `requests.post` to the real OpenRouter chat-completions endpoint, reading the key from `OPENROUTER_API_KEY` (put it in a `.env` file, which `.gitignore` excludes; `.env.example` shows the variable names). `LLM_MODEL` can override the model name. No key appears anywhere in the code, and no live call is needed to reproduce anything below.
 
@@ -34,7 +34,7 @@ Run from the repository root (on Windows use `.venv\Scripts\activate` in step 2)
 11. `python part_d4_rag_eval.py` (first run downloads the ~90 MB embedding model once)
 12. `python copilot.py`
 
-Every number in this README is printed by one of these scripts.
+Every number in this README is printed by one of these scripts; the output of our run is saved in `logs/part_a.txt` … `logs/part_d5.txt`.
 
 ## Part A
 
@@ -183,7 +183,7 @@ Class balance: 514 churners of 2,400 (21.42%).
 | Random forest (100 trees), validation set | accuracy | churn-class F1 |
 |---|---|---|
 | with the two leaky columns | 0.983 | 0.961 |
-| without them | 0.823 | 0.514 |
+| without them | 0.823 | 0.509 |
 
 The leaky model is "predicting" churn from the traces of churn itself (a logged closure request, a blank next recharge), information that only appears after the subscriber has decided to leave. At prediction time on 31 March those columns do not exist, so the 0.98 would collapse in production; the honest model is the one without them.
 
@@ -207,14 +207,14 @@ The two means differ because the scaler only saw the 1,440 training rows; that i
 | majority class ("always stays") | 0.785 | 0.000 | 0.000 | 0.000 | – |
 | LogisticRegression(max_iter=1000) | 0.833 | 0.646 | 0.495 | 0.560 | – |
 | DecisionTree (unrestricted) | – | – | – | 0.459 | 1.000 |
-| RandomForest (100 trees, default) | 0.823 | – | – | 0.514 | 1.000 |
+| RandomForest (100 trees, default) | 0.823 | – | – | 0.509 | 1.000 |
 
 Decision-tree depth sweep:
 
 | max_depth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | train accuracy | 0.815 | 0.832 | 0.839 | 0.844 | 0.863 | 0.883 | 0.908 | 0.924 | 0.944 | 0.957 |
-| validation F1 | 0.434 | 0.413 | 0.408 | 0.422 | 0.529 | **0.545** | 0.488 | 0.489 | 0.468 | 0.440 |
+| validation F1 | 0.434 | 0.413 | 0.408 | 0.422 | 0.529 | **0.545** | 0.502 | 0.489 | 0.461 | 0.440 |
 
 Best validation F1 at depth 6. Past depth 6 training accuracy keeps rising while validation F1 falls, so the extra depth is memorising noise in the 1,440 training rows rather than learning patterns that carry over. A greedy tree always takes the split that best purifies the current node, and with no depth limit it keeps splitting until each leaf is pure, which ends with leaves of one or two subscribers that encode coincidences.
 
@@ -224,9 +224,9 @@ Best validation F1 at depth 6. Past depth 6 training accuracy keeps rising while
 | model | grid | combinations | fits | best parameters | CV F1 mean | CV F1 std |
 |---|---|---|---|---|---|---|
 | logistic regression | C ∈ {0.01, 0.1, 1, 10, 100} | 5 | 25 | C = 100 | 0.507 | 0.035 |
-| random forest | n_estimators {50,100,150} × max_depth {3,4,5,6,8} × max_features {3,4,5} | 45 | 225 | max_depth 8, max_features 5, n_estimators 100 | 0.439 | 0.061 |
+| random forest | n_estimators {50,100,150} × max_depth {3,4,5,6,8} × max_features {3,4,5} | 45 | 225 | max_depth 8, max_features 5, n_estimators 100 | 0.434 | 0.060 |
 
-Logistic regression by C: 0.01 → 0.415, 0.1 → 0.500, 1 → 0.503, 10 → 0.505, 100 → 0.507 (every C ≥ 0.1 is within 0.01 of the best). Logistic regression is the more consistent model (fold-to-fold std 0.035 vs 0.061). That matters because a model whose score swings a lot between folds may do much worse than its average on next month's subscribers; a steady score is a more trustworthy promise to the retention desk.
+Logistic regression by C: 0.01 → 0.415, 0.1 → 0.500, 1 → 0.503, 10 → 0.505, 100 → 0.507 (every C ≥ 0.1 is within 0.01 of the best). Logistic regression is the more consistent model (fold-to-fold std 0.035 vs 0.060). That matters because a model whose score swings a lot between folds may do much worse than its average on next month's subscribers; a steady score is a more trustworthy promise to the retention desk.
 
 ### B6 Cost-based threshold (validation), then the test set once
 Cost = 1,200 × missed churners + 300 × needless offers.
@@ -235,10 +235,10 @@ Validation cost by threshold (INR):
 
 | threshold | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 | 0.45 | 0.50 | 0.60 | 0.70 | 0.80 | 0.90 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| random forest | 76,800 | 63,600 | 55,800 | 54,300 | **53,100** | 58,800 | 58,200 | 66,000 | 75,600 | 100,500 | 109,200 | 122,400 | 123,600 |
+| random forest | 75,000 | 63,900 | 55,800 | 56,400 | **51,900** | 57,300 | 57,900 | 66,000 | 75,600 | 102,000 | 109,200 | 122,400 | 123,600 |
 | logistic regression | 65,400 | 61,200 | **56,400** | 60,600 | 61,500 | 62,400 | 63,900 | 66,600 | 72,300 | 79,500 | 85,800 | 91,800 | 109,200 |
 
-Cheapest threshold: random forest 0.30 (INR 53,100); logistic regression 0.20 (INR 56,400). Both are far below 0.5 because a missed churner costs four times a needless offer.
+Cheapest threshold: random forest 0.30 (INR 51,900); logistic regression 0.20 (INR 56,400). Both are far below 0.5 because a missed churner costs four times a needless offer.
 
 **Test set (used once, after the thresholds and model were fixed):**
 
@@ -246,18 +246,18 @@ Cheapest threshold: random forest 0.30 (INR 53,100); logistic regression 0.20 (I
 |---|---|---|---|---|---|---|---|---|---|
 | no action | – | – | – | – | – | – | – | 123,600 | 100% |
 | offer everybody | – | – | – | – | – | – | – | 113,100 | 91.5% |
-| **random forest @ 0.30 (selected)** | 310 | 67 | 29 | 74 | 0.525 | 0.718 | 0.607 | **54,900** | 44.4% |
+| **random forest @ 0.30 (selected)** | 311 | 66 | 29 | 74 | 0.529 | 0.718 | 0.609 | **54,600** | 44.2% |
 | logistic regression @ 0.20 | 275 | 102 | 17 | 86 | 0.457 | 0.835 | 0.591 | 51,000 | 41.3% |
 
-**Selected model: the tuned random forest**, because it had the lower validation cost (INR 53,100 vs 56,400); the selection was made before looking at the test set, and the test result is not used to overturn it, even though logistic regression happens to be a little cheaper on the test set — the two are within one validation-curve wobble of each other. The forest is harder to explain than logistic regression, which has one signed weight per feature, but its drivers are easy to tell the retention desk in plain words (support calls, how long since the last successful recharge, tenure — see B7), and it raises fewer needless offers (67 vs 102), which keeps the desk's call list shorter. If the desk later needs a fully transparent rule, the logistic model is a close and defensible fall-back. On the test set the selected model meets all three bars: cost INR 54,900 ≤ 74,160 (60% of no-action), recall 0.718 ≥ 0.55, F1 0.607 ≥ 0.50.
+**Selected model: the tuned random forest**, because it had the lower validation cost (INR 51,900 vs 56,400); the selection was made before looking at the test set, and the test result is not used to overturn it, even though logistic regression happens to be a little cheaper on the test set — the two are within one validation-curve wobble of each other. The forest is harder to explain than logistic regression, which has one signed weight per feature, but its drivers are easy to tell the retention desk in plain words (support calls, how long since the last successful recharge, tenure — see B7), and it raises fewer needless offers (66 vs 102), which keeps the desk's call list shorter. If the desk later needs a fully transparent rule, the logistic model is a close and defensible fall-back. On the test set the selected model meets all three bars: cost INR 54,600 ≤ 74,160 (60% of no-action), recall 0.718 ≥ 0.55, F1 0.609 ≥ 0.50.
 
 ### B7 Explain, persist and score
 **(a) Random forest — top 5 importances**
 
 | feature | importance | business reading |
 |---|---|---|
-| num__support_calls_90d | 0.196 | Frequent support calls are the strongest warning sign of an unhappy subscriber. |
-| num__recency_days | 0.091 | A long gap since the last successful recharge means the subscriber is already drifting away. |
+| num__support_calls_90d | 0.198 | Frequent support calls are the strongest warning sign of an unhappy subscriber. |
+| num__recency_days | 0.090 | A long gap since the last successful recharge means the subscriber is already drifting away. |
 | num__tenure_months | 0.082 | New subscribers leave far more often than long-standing ones. |
 | num__n_success_6m | 0.079 | Fewer successful recharges in six months = weaker habit of paying. |
 | num__hd_hours_per_week | 0.067 | Heavier viewing (here HD hours) signals engagement and lower risk. |
@@ -347,23 +347,23 @@ For the 480 test subscribers: `predicted_next_recharge_inr` from the best Ridge 
 
 | subscriber_id | churn prob. | predicted next recharge | revenue at risk | segment | churned |
 |---|---|---|---|---|---|
-| TP00798 | 0.818 | 973.55 | 795.99 | Premium | 1 |
-| TP02346 | 0.727 | 1,012.06 | 735.79 | Premium | 1 |
-| TP02228 | 0.583 | 1,194.10 | 695.89 | Premium | 1 |
-| TP00923 | 0.532 | 1,298.76 | 690.81 | Premium | 1 |
-| TP00986 | 0.705 | 908.66 | 640.20 | At-Risk | 1 |
-| TP00453 | 0.576 | 1,037.07 | 597.15 | At-Risk | 1 |
-| TP00061 | 0.689 | 866.39 | 596.67 | At-Risk | 1 |
-| TP01620 | 0.653 | 893.39 | 583.63 | At-Risk | 1 |
-| TP00188 | 0.657 | 784.09 | 515.33 | Loyal Heavy Viewers | 1 |
-| TP02317 | 0.443 | 1,116.04 | 494.27 | Premium | 1 |
-| TP01548 | 0.366 | 1,320.75 | 483.72 | Premium | 0 |
-| TP01015 | 0.402 | 1,195.13 | 480.61 | Premium | 0 |
-| TP00834 | 0.651 | 726.82 | 473.37 | At-Risk | 1 |
-| TP00447 | 0.443 | 1,059.25 | 469.76 | At-Risk | 0 |
-| TP02113 | 0.745 | 621.59 | 463.34 | Loyal Heavy Viewers | 1 |
+| TP00798 | 0.828 | 973.55 | 805.91 | Premium | 1 |
+| TP02346 | 0.729 | 1,012.06 | 737.67 | Premium | 1 |
+| TP02228 | 0.585 | 1,194.10 | 698.21 | Premium | 1 |
+| TP00923 | 0.525 | 1,298.76 | 681.43 | Premium | 1 |
+| TP00986 | 0.704 | 908.66 | 639.42 | At-Risk | 1 |
+| TP00061 | 0.685 | 866.39 | 593.16 | At-Risk | 1 |
+| TP00453 | 0.570 | 1,037.07 | 590.93 | At-Risk | 1 |
+| TP01620 | 0.648 | 893.39 | 578.53 | At-Risk | 1 |
+| TP00188 | 0.647 | 784.09 | 507.38 | Loyal Heavy Viewers | 1 |
+| TP01548 | 0.367 | 1,320.75 | 484.83 | Premium | 0 |
+| TP02317 | 0.432 | 1,116.04 | 482.49 | Premium | 1 |
+| TP01015 | 0.398 | 1,195.13 | 476.12 | Premium | 0 |
+| TP00834 | 0.653 | 726.82 | 474.83 | At-Risk | 1 |
+| TP02113 | 0.757 | 621.59 | 470.50 | Loyal Heavy Viewers | 1 |
+| TP00789 | 0.438 | 1,069.05 | 468.49 | Premium | 0 |
 
-Sum of revenue at risk for the 15: **INR 8,716.53**; **12 of the 15 actually churned** (80%, vs a 21% base rate). This list is built from test-set subscribers whose outcome is already known, so it illustrates the method and is not a forward-looking evaluation.
+Sum of revenue at risk for the 15: **INR 8,689.90**; **12 of the 15 actually churned** (80%, vs a 21% base rate). This list is built from test-set subscribers whose outcome is already known, so it illustrates the method and is not a forward-looking evaluation.
 
 ## Part D
 
@@ -447,7 +447,7 @@ Chain: system message starting `TICKET EXTRACTOR` with `parser.get_format_instru
 
 Meaning-based search matches questions to policy sentences even when they share no words ("top-up money was deducted" vs "amount is debited", "likely to leave" vs "High risk", "extra channel packs" vs "add-on packs"), while the keyword baseline only counts literal overlaps and is fooled by common words such as "plan" or "payment". The unanswerable question closest to being mistaken for an answerable one is "Is international roaming available on the mobile app?" (0.304), followed by "Does the company offer a student discount?" (0.295): both use real policy vocabulary ("app", "discount", "offer") that appears in the technical-support and retention policies, even though no policy answers them.
 
-**(d) Threshold and grounding.** Rejection threshold **0.32**, midway between the lowest answerable (0.334) and the highest unanswerable (0.304) top-1 similarity. The margin is thin: the window is only about 0.03 wide, so a different embedding build could move a borderline question across it. `answer(question)` returns exactly `I don't have enough information to answer that.` below the threshold without calling the model; otherwise it sends a `POLICY ASSISTANT` system message telling the model to answer using only the context, and a user message `CONTEXT:` / `[file]` chunks / `QUESTION:` / question.
+**(d) Threshold and grounding.** Rejection threshold **0.32** (computed midpoint 0.319), midway between the lowest answerable (0.334) and the highest unanswerable (0.304) top-1 similarity. The margin is thin: the window is only about 0.03 wide, so a different embedding build could move a borderline question across it. `answer(question)` returns exactly `I don't have enough information to answer that.` below the threshold without calling the model; otherwise it sends a `POLICY ASSISTANT` system message telling the model to answer using only the context, and a user message `CONTEXT:` / `[file]` chunks / `QUESTION:` / question.
 
 | measure (`outputs/rag_eval.csv`) | grounded | ungrounded (`POLICY ASSISTANT. Answer the question.`, no threshold) |
 |---|---|---|
@@ -472,22 +472,22 @@ Smaller chunks cut policy sentences in half, so the part of a sentence that matc
 | measure | result |
 |---|---|
 | valid and consistent briefs | 15 / 15 |
-| risk band | High 14, Medium 1 |
+| risk band | High 13, Medium 2 |
 | auto-renew setup call + 7-day grace extension | 4 |
 | loyalty discount of 15 percent | 4 |
-| free add-on pack for 2 months | 6 |
-| "No retention offer applies" | 1 |
+| free add-on pack for 2 months | 5 |
+| "No retention offer applies" | 2 |
 | policy_source | retention_offers_policy.txt for all 15 |
 | briefs that follow the rule below | 15 / 15 |
 
-TP01015 has a churn probability of 0.4021, just above the 0.40 cut-off, so on this build it is High (14 / 1, not the brief's illustrative 13 / 2); the counts above agree with our own probabilities and the rule.
+TP01015 has a churn probability of 0.3984, just below the 0.40 cut-off, so it is Medium; this run reproduces the brief's reference counts (13 High / 2 Medium; 4 / 4 / 5 / 2), and the counts agree with our own probabilities and the rule. TP01548 (0.3671) is the other Medium subscriber.
 
 | condition (from retention_offers_policy.txt) | action | subscribers here |
 |---|---|---|
 | High and failed recharges in 6 months ≥ 3 | auto-renew setup call + 7-day grace extension | TP00798, TP02346, TP00188, TP02113 |
-| otherwise High and tenure ≥ 12 months | loyalty discount of 15 percent on the next three recharges | TP02228, TP00923, TP02317, TP01015 |
-| otherwise High | free add-on pack for 2 months | TP00986, TP00453, TP00061, TP01620, TP00834, TP00447 |
-| Medium or Low | no retention offer | TP01548 |
+| otherwise High and tenure ≥ 12 months | loyalty discount of 15 percent on the next three recharges | TP02228, TP00923, TP02317, TP00789 |
+| otherwise High | free add-on pack for 2 months | TP00986, TP00061, TP00453, TP01620, TP00834 |
+| Medium or Low | no retention offer | TP01548, TP01015 |
 
 ## Limitations and Next Steps
 

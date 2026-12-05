@@ -1,0 +1,6 @@
+headers example: {'Authorization': 'Bearer <key from environment>', 'Content-Type': 'application/json'}
+(a) no Authorization header: status 401 -> HTTP 401: Missing or invalid Authorization header
+(a) wrong URL: status 404 -> HTTP 404: Not Found
+(b) finish_reason='length', text='I am', warning=reply was cut off at max_tokens=3 (finish_reason='length')
+(c) alone: 'I do not know your name.' | with history: 'Your name is Asha.'
+(d) 30 calls -> rate-limited responses recovered: 3, posts: 33, mock counter: 33

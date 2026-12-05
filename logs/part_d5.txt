@@ -1,0 +1,20 @@
+valid briefs: 15/15 | follow the rule: 15 | rate limits recovered: 1
+per risk band: {'High': 13, 'Medium': 2}
+per action: {'Offer an auto-renew setup call and a 7 day grace extension.': 4, 'Offer a loyalty discount of 15 percent on the next three recharges.': 4, 'Offer a free add-on pack for 2 months.': 5, 'No retention offer applies; keep monitoring the account.': 2}
+policy sources: {'retention_offers_policy.txt': 15}
+subscriber_id  churn_probability risk_band  tenure_months  failed_recharges_6m             segment                                                              action  rule_ok
+      TP00798             0.8278      High             13                    3             Premium         Offer an auto-renew setup call and a 7 day grace extension.     True
+      TP02346             0.7289      High             52                    4             Premium         Offer an auto-renew setup call and a 7 day grace extension.     True
+      TP02228             0.5847      High             22                    1             Premium Offer a loyalty discount of 15 percent on the next three recharges.     True
+      TP00923             0.5247      High             46                    1             Premium Offer a loyalty discount of 15 percent on the next three recharges.     True
+      TP00986             0.7037      High              0                    0             At-Risk                              Offer a free add-on pack for 2 months.     True
+      TP00061             0.6846      High              0                    0             At-Risk                              Offer a free add-on pack for 2 months.     True
+      TP00453             0.5698      High              6                    1             At-Risk                              Offer a free add-on pack for 2 months.     True
+      TP01620             0.6476      High              5                    1             At-Risk                              Offer a free add-on pack for 2 months.     True
+      TP00188             0.6471      High             38                    3 Loyal Heavy Viewers         Offer an auto-renew setup call and a 7 day grace extension.     True
+      TP01548             0.3671    Medium             34                    2             Premium            No retention offer applies; keep monitoring the account.     True
+      TP02317             0.4323      High             34                    2             Premium Offer a loyalty discount of 15 percent on the next three recharges.     True
+      TP01015             0.3984    Medium             16                    2             Premium            No retention offer applies; keep monitoring the account.     True
+      TP00834             0.6533      High             10                    2             At-Risk                              Offer a free add-on pack for 2 months.     True
+      TP02113             0.7569      High             50                    3 Loyal Heavy Viewers         Offer an auto-renew setup call and a 7 day grace extension.     True
+      TP00789             0.4382      High             50                    0             Premium Offer a loyalty discount of 15 percent on the next three recharges.     True

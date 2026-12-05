@@ -1,0 +1,10 @@
+urgency='3' -> 3 (int)
+{'category': 'billing', 'urgency': 9, 'wants_refund': False} -> ValidationError field=urgency type=less_than_equal
+{'category': 'refund', 'urgency': 2, 'wants_refund': True} -> ValidationError field=category type=literal_error
+
+outcomes (status, attempts): {('valid', 1): 118, ('valid', 2): 28, ('manual_review', 3): 4}
+valid first attempt: 118 | valid after one retry: 28 | valid after two retries: 0 | manual_review: 4
+first-attempt failures: 32 {'not_json_prose': 12, 'schema_urgency_out_of_range': 6, 'schema_bad_category': 10, 'not_json_unreadable': 4}
+rate limits recovered: 23 | posts: 209
+valid records: 146 | wants_refund true: 31 | null subscriber_id: 75
+manual_review tickets: ['T0018', 'T0059', 'T0104', 'T0141']

@@ -1,0 +1,104 @@
+
+=== B1 class balance ===
+churners 514 of 2400 (21.42%)
+
+=== B2a modelling table ===
+recency_days missing: 76 | numeric features: 12 | categorical features: 4
+
+=== B2b split ===
+train: 1440 rows, 308 churners
+validation: 480 rows, 103 churners
+test: 480 rows, 103 churners
+
+=== B2c leakage experiment (validation) ===
+with leakage: accuracy 0.983, churn F1 0.961
+without leakage: accuracy 0.823, churn F1 0.509
+
+=== B3 preprocessing (fitted on train only) ===
+output columns: 31
+learned median age: 38.0
+scaler mean tenure_months: 22.65 vs full-data mean 22.46
+no missing values after transform: True
+
+=== B4 baseline and simple models (validation) ===
+majority baseline: accuracy 0.785, F1 0.000
+logistic regression: {'accuracy': 0.833, 'precision': 0.646, 'recall': 0.495, 'f1': 0.56}
+decision tree (unrestricted): train accuracy 1.000, validation F1 0.459
+random forest (default): train accuracy 1.000, validation F1 0.509
+ max_depth  train_accuracy  val_f1
+         1           0.815   0.434
+         2           0.832   0.413
+         3           0.839   0.408
+         4           0.844   0.422
+         5           0.863   0.529
+         6           0.883   0.545
+         7           0.908   0.502
+         8           0.924   0.489
+         9           0.944   0.461
+        10           0.957   0.440
+best depth by validation F1: 6
+
+=== B5 grid search (5-fold stratified CV on train) ===
+logistic regression: combinations 5, fits 25, best {'clf__C': 100}, CV F1 0.507 (std 0.035)
+ param_clf__C  mean_test_score  std_test_score
+         0.01            0.415           0.032
+         0.10            0.500           0.041
+         1.00            0.503           0.029
+        10.00            0.505           0.032
+       100.00            0.507           0.035
+random forest: combinations 45, fits 225, best {'clf__max_depth': 8, 'clf__max_features': 5, 'clf__n_estimators': 100}, CV F1 0.434 (std 0.060)
+
+=== B6 cost-based threshold (validation) ===
+random_forest: best threshold 0.30, validation cost INR 51,900
+logistic_regression: best threshold 0.20, validation cost INR 56,400
+      random_forest  logistic_regression
+0.10          75000                65400
+0.15          63900                61200
+0.20          55800                56400
+0.25          56400                60600
+0.30          51900                61500
+0.35          57300                62400
+0.40          57900                63900
+0.45          66000                66600
+0.50          75600                72300
+0.55          88500                75300
+0.60         102000                79500
+0.65         105900                80400
+0.70         109200                85800
+0.75         117600                88500
+0.80         122400                91800
+0.85         122400                98400
+0.90         123600               109200
+selected by validation cost: random_forest
+
+=== B6 test set (used once) ===
+no action: INR 123,600 | offer everybody: INR 113,100
+random_forest {'TN': 311, 'FP': 66, 'FN': 29, 'TP': 74, 'accuracy': 0.802, 'precision': 0.529, 'recall': 0.718, 'f1': 0.609, 'cost': 54600, 'cost_pct_of_no_action': 44.2}
+logistic_regression {'TN': 275, 'FP': 102, 'FN': 17, 'TP': 86, 'accuracy': 0.752, 'precision': 0.457, 'recall': 0.835, 'f1': 0.591, 'cost': 51000, 'cost_pct_of_no_action': 41.3}
+
+=== B7a explanation ===
+random forest top 5 importances:
+num__support_calls_90d    0.198
+num__recency_days         0.090
+num__tenure_months        0.082
+num__n_success_6m         0.079
+num__hd_hours_per_week    0.067
+logistic regression coefficients (numeric, standardised):
+num__tenure_months            -0.511
+num__monthly_recharge_inr     -0.223
+num__n_success_6m             -0.218
+num__hd_hours_per_week        -0.083
+num__sports_hours_per_week    -0.058
+num__channels_watched         -0.044
+num__hours_watched_per_week   -0.043
+num__add_on_count             -0.017
+num__age                       0.027
+num__n_failed_6m               0.211
+num__recency_days              0.273
+num__support_calls_90d         1.075
+
+=== B7b persist and reload ===
+reloaded model reproduces test predictions exactly: True
+
+=== B7c test scores ===
+wrote outputs/test_scores.csv rows: 480

@@ -1,0 +1,86 @@
+
+=== C1 K-means K=2..8 ===
+ K  inertia  silhouette
+ 2   3728.2       0.420
+ 3   2813.0       0.346
+ 4   2193.9       0.340
+ 5   1781.1       0.343
+ 6   1502.5       0.344
+ 7   1292.8       0.364
+ 8   1191.4       0.336
+
+=== C2 profile for K=4 ===
+            size  mean_tenure  mean_hours  mean_monthly_recharge  churn_rate          segment_name
+segment_id                                                                                        
+0            593       23.583       7.077                301.325       0.224  Budget Light Viewers
+1            543       34.162      22.239                559.727       0.134   Loyal Heavy Viewers
+2            480       34.202      33.639                942.323       0.106               Premium
+3            784        6.316      14.851                513.508       0.328               At-Risk
+  0 Budget Light Viewers: Keep costs low: cheap add-ons, UPI auto-renew nudges; avoid costly offers.
+  1 Loyal Heavy Viewers: Reward loyalty (add-on trials, renewal reminders); upsell to HD.
+  2 Premium: Protect with priority service and HD/sports upsell; avoid discounting.
+  3 At-Risk: Onboarding care in the first months: auto-renew setup, plan-fit call, early retention offers.
+wrote outputs/segments.csv rows: 2400
+
+=== C2 assign a new subscriber by hand ===
+scaled: [-1.206 -0.323 -0.143]
+  centroid 3 (At-Risk): distance 0.153
+  centroid 0 (Budget Light Viewers): distance 1.708
+  centroid 1 (Loyal Heavy Viewers): distance 2.094
+  centroid 2 (Premium): distance 3.117
+hand-computed nearest = 3 (At-Risk); kmeans.predict = 3; agree = True
+
+=== C3a correlation of viewing columns ===
+                        hours_watched_per_week  hd_hours_per_week  sports_hours_per_week  channels_watched
+hours_watched_per_week                   1.000              0.979                  0.947             0.938
+hd_hours_per_week                        0.979              1.000                  0.927             0.921
+sports_hours_per_week                    0.947              0.927                  1.000             0.891
+channels_watched                         0.938              0.921                  0.891             1.000
+  hours_watched_per_week - hd_hours_per_week: 0.979 > 0.9
+  hours_watched_per_week - sports_hours_per_week: 0.947 > 0.9
+  hours_watched_per_week - channels_watched: 0.938 > 0.9
+  hd_hours_per_week - sports_hours_per_week: 0.927 > 0.9
+  hd_hours_per_week - channels_watched: 0.921 > 0.9
+  sports_hours_per_week - channels_watched: 0.891 
+
+=== C3b spend model (stayers only) ===
+train rows 1508 test rows 378
+           model best_alpha  cv_r2  test_r2  test_mae  test_rmse
+LinearRegression          - 0.9941    0.993     20.16      24.70
+           Ridge       0.01 0.9941    0.993     20.16      24.70
+           Lasso        0.1 0.9941    0.993     20.11      24.65
+
+=== C3c coefficients (standardised) ===
+                        LinearRegression    Ridge    Lasso
+monthly_recharge_inr             269.902  269.898  269.600
+tenure_months                      0.008    0.008    0.000
+hours_watched_per_week            -5.194   -5.182   -0.000
+hd_hours_per_week                 33.833   33.826   30.980
+sports_hours_per_week             25.160   25.158   23.867
+channels_watched                   0.981    0.981    0.000
+support_calls_90d                 -1.026   -1.026   -0.931
+Lasso zero coefficients: ['tenure_months', 'hours_watched_per_week', 'channels_watched']
+
+=== C3d stability of hours_watched_per_week coefficient ===
+linear coefs: [-5.731 -1.712 -4.839 -7.736 -4.733] | ridge coefs: [13.26  15.554 13.581 13.024 13.786]
+std ddof=0: linear 1.945 vs ridge 0.896
+std ddof=1: linear 2.175 vs ridge 1.001
+
+=== C4 revenue at risk (test subscribers) ===
+subscriber_id  churn_probability  predicted_next_recharge_inr  revenue_at_risk_inr        segment_name  churned
+      TP00798              0.828                       973.55               805.91             Premium        1
+      TP02346              0.729                      1012.06               737.67             Premium        1
+      TP02228              0.585                      1194.10               698.21             Premium        1
+      TP00923              0.525                      1298.76               681.43             Premium        1
+      TP00986              0.704                       908.66               639.42             At-Risk        1
+      TP00061              0.685                       866.39               593.16             At-Risk        1
+      TP00453              0.570                      1037.07               590.93             At-Risk        1
+      TP01620              0.648                       893.39               578.53             At-Risk        1
+      TP00188              0.647                       784.09               507.38 Loyal Heavy Viewers        1
+      TP01548              0.367                      1320.75               484.83             Premium        0
+      TP02317              0.432                      1116.04               482.49             Premium        1
+      TP01015              0.398                      1195.13               476.12             Premium        0
+      TP00834              0.653                       726.82               474.83             At-Risk        1
+      TP02113              0.757                       621.59               470.50 Loyal Heavy Viewers        1
+      TP00789              0.438                      1069.05               468.49             Premium        0
+sum revenue at risk (top 15): INR 8,689.90; actually churned: 12 of 15
